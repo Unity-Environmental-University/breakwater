@@ -33,4 +33,20 @@ That's where the two readings meet. You can learn to be grateful to the person y
 
 ## Source
 
-[Browse the original implementation and build instructions](https://github.com/Unity-Environmental-University/breakwater/pull/1/files). The game runs locally in a single HTML file. It needs no account, server, keys or environment variables.
+Use Node.js 22 or newer and stable Rust with rustup.
+
+```sh
+rustup target add wasm32-unknown-unknown
+npm ci
+npm test
+```
+
+Open `target/Breakwater.html` in a browser. The game needs no server, keys or environment variables. Use `npm run build` to rebuild it without testing.
+
+- [Level script](level/score.ts) schedules waves and boss phases.
+- [Renderer](level/paint.ts) draws the scenery and ships.
+- [Player](level/play.ts) handles the controls, audio and replay recorder.
+- [Runtime](studio/runtime.ts) runs timed callbacks and camera motion.
+- [Simulation](src/lib.rs) moves bullets and resolves collisions.
+
+The desktop recorder can save a run at the continue screen or after a clear. Open the JSON file in the same build to replay it and check the final simulation digest.

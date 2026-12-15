@@ -1,0 +1,13 @@
+{
+  "name": "fugue",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Breakwater, a single-level arcade shooter built in Fugue",
+  "scripts": {
+    "build": "node build-level.mjs",
+    "test": "cargo test --locked --features level && npm run build && node level/test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}
