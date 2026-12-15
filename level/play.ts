@@ -281,7 +281,8 @@ window.onkeydown = (e) => {
 stage.onpointerdown = (e) => {
   const b = stage.getBoundingClientRect(),
     x = ((e.clientX - b.left) * 480) / b.width,
-    y = ((e.clientY - b.top) * 540) / b.height
+    y = ((e.clientY - b.top) * stage.height) / (2 * b.height)
+  if (y >= 540) return
   if (menu && y > 471 && y < 508) {
     change(x < 240 ? -1 : 1)
     return
@@ -355,6 +356,13 @@ function display(t: number) {
       )
     }
   }
+  // Keep attribution in the canvas, outside the playable area.
+  rect(0, 540, 480, 32, '#ffcd7b')
+  for (const side of [-1, 1]) {
+    line(240 + side * 129, 556, 240 + side * 214, 556, dark)
+    star(240 + side * 117, 556, 6, dark)
+  }
+  word('MADE WITH CHATGPT', 240, 563, 20, dark)
   const value = (id: string, v: string) => {
     if ($(id).textContent !== v) $(id).textContent = v
   }
