@@ -316,6 +316,11 @@ window.onblur = () => {
 }
 window.onkeyup = (e) => keys.delete(e.code)
 window.onkeydown = (e) => {
+  if (crew.open) return
+  if (menu && e.code === 'KeyC' && !net.ws) {
+    manual.show()
+    return
+  }
   if (e.target === rank || e.target instanceof HTMLButtonElement) return
   const k = e.code
   if (['Space', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(k))
@@ -337,6 +342,14 @@ stage.onpointerdown = (e) => {
     x = ((e.clientX - b.left) * 480) / b.width,
     y = ((e.clientY - b.top) * stage.height) / (2 * b.height)
   if (y >= 540) return
+  if (
+    menu &&
+    !net.ws &&
+    ((manual.active && y >= 399 && y < 431) || (!net.online && y >= 500))
+  ) {
+    manual.show()
+    return
+  }
   if (net.online && menu && y >= 399 && y < 431) {
     void net.copy()
     return
@@ -501,6 +514,7 @@ async function boot() {
     document.querySelectorAll('aside small')[3].textContent = 'Pilots up'
   }
   ready = true
+  manual.boot()
   requestAnimationFrame(loop)
 }
 boot()

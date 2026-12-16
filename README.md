@@ -2,7 +2,14 @@
 
 **MADE WITH CHATGPT**
 
-[Host a LAN flight for two to four pilots](LAN.md) · This branch adds multiplayer to Fugue. The public Pages build below is the solo edition.
+**Two to four pilots** · Select **Co-op** or press **C**. No installation is needed for direct play.
+
+1. The host selects **Create invite**, copies the link and sends it privately to one friend. Keep the original tab open.
+2. The guest opens the invite, clicks **Create reply**, copies the reply link and sends it back.
+3. The host pastes the reply into the original tab and selects **Connect pilot**. Repeat with a fresh invite for each additional pilot.
+4. Return to the lobby and start the flight. Fly over a downed pilot’s timer to revive them.
+
+Manual links contain WebRTC connection details. Share them only with trusted players. Use the same game build and preferably the same Wi-Fi. There is no external signaling service, STUN server or relay in manual mode. Networks that isolate devices can prevent direct connections. If direct play fails, the [optional LAN host](LAN.md) supports local packet relay.
 
 **[Play in your browser](https://unity-environmental-university.github.io/breakwater/)** · One level, about two minutes, three difficulties. Try **Current** first.
 

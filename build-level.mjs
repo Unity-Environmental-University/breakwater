@@ -30,6 +30,7 @@ run(
     'level/paint.ts',
     'level/play.ts',
     'level/lan.ts',
+    'level/manual.ts',
   ],
   { stdio: 'inherit' },
 )

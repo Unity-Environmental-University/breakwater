@@ -36,7 +36,7 @@ class Room {
   lastSent = -1
   serial = 0
   get online() {
-    return !!this.ws
+    return !!this.ws || manual.active
   }
   get guest() {
     return this.id !== 0
@@ -45,6 +45,7 @@ class Room {
     return (
       this.id === 0 &&
       this.seats.length >= 2 &&
+      !manual.pending &&
       [...this.peers.values()].every((p) => p.ready)
     )
   }
@@ -57,52 +58,7 @@ class Room {
     const ws = (this.ws = new WebSocket(
       'ws://' + location.host + '/' + location.hash.slice(1),
     ))
-    ws.onmessage = (evt) => {
-      const [kind, a, b, c] = JSON.parse(evt.data)
-      if (kind === 'seat') {
-        this.id = a
-        this.urls = b
-      }
-      if (kind === 'room') {
-        this.running = this.launched = false
-        back(true)
-        this.seats = a
-        this.reason = b
-        if (!this.guest)
-          for (const p of this.peers.values()) p.ready = p.compatible
-        for (const [id, l] of this.peers)
-          if (!a.includes(id)) {
-            this.peers.delete(id)
-            l.pc?.close()
-          }
-        for (const id of a)
-          if ((this.id === 0) !== (id === 0) && !this.peers.has(id))
-            this.add(id)
-        this.slot = a.indexOf(this.id)
-      }
-      if (kind === 'start') {
-        this.round = a
-        this.running = true
-        this.lastSent = -1
-        this.reason = 'Synchronizing…'
-        const attempt = a
-        setTimeout(() => {
-          if (this.running && attempt === this.round && !this.launched)
-            this.stop()
-        }, 8000)
-        rank.selectedIndex = b
-        this.slot = c.indexOf(this.id)
-        start(undefined, c.length)
-        for (const [id, l] of this.peers) {
-          l.mask = 0
-          l.at = performance.now()
-          l.ready = false
-          l.viaRTC = false
-          if (this.guest) this.wire(id, ['ready', a, l.open])
-        }
-      }
-      if (kind === 'wire') this.receive(a, b, false)
-    }
+    ws.onmessage = (evt) => this.signal(JSON.parse(evt.data))
     ws.onclose = (e) => {
       this.running = false
       back(true)
@@ -113,7 +69,60 @@ class Room {
       this.reason = e.reason || 'Disconnected · refresh to rejoin'
     }
   }
+  signal([kind, a, b, c]: any[]) {
+    if (kind === 'seat') {
+      this.id = a
+      this.urls = b
+    }
+    if (kind === 'room') {
+      this.running = this.launched = false
+      back(true)
+      this.seats = a
+      this.reason = b
+      if (!this.guest)
+        for (const p of this.peers.values()) p.ready = p.compatible
+      for (const [id, l] of this.peers)
+        if (!a.includes(id)) {
+          this.peers.delete(id)
+          l.pc?.close()
+        }
+      for (const id of a)
+        if (
+          !manual.active &&
+          (this.id === 0) !== (id === 0) &&
+          !this.peers.has(id)
+        )
+          this.add(id)
+      this.slot = a.indexOf(this.id)
+    }
+    if (kind === 'start') {
+      this.round = a
+      this.running = true
+      this.lastSent = -1
+      this.reason = 'Synchronizing…'
+      const attempt = a
+      setTimeout(() => {
+        if (this.running && attempt === this.round && !this.launched)
+          this.stop()
+      }, 8000)
+      rank.selectedIndex = b
+      this.slot = c.indexOf(this.id)
+      start(undefined, c.length)
+      for (const [id, l] of this.peers) {
+        l.mask = 0
+        l.at = performance.now()
+        l.ready = false
+        l.viaRTC = false
+        if (this.guest) this.wire(id, ['ready', a, l.open])
+      }
+    }
+    if (kind === 'wire') this.receive(a, b, false)
+  }
   send(v: unknown) {
+    if (manual.active && Array.isArray(v)) {
+      manual.send(v)
+      return
+    }
     if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(v))
   }
   wire(id: number, v: unknown) {
@@ -307,7 +316,15 @@ class Room {
       n === 0 ? 'LAN relay' : n === links.length ? 'Direct' : 'Mixed'
     if (menu) {
       rect(0, 305, 480, 235, dark)
-      word('F U G U E    /    L A N', 240, 328, 12, brass)
+      word(
+        manual.active
+          ? 'F U G U E    /    C O - O P'
+          : 'F U G U E    /    L A N',
+        240,
+        328,
+        12,
+        brass,
+      )
       for (let i = 0; i < 4; i++) {
         const occupied = i < this.seats.length,
           x = 84 + 104 * i
@@ -327,7 +344,9 @@ class Room {
       word(
         this.reason ||
           (!links.length
-            ? 'Share the guest link below'
+            ? manual.active
+              ? 'Invite a pilot to join you'
+              : 'Share the guest link below'
             : transport + '  ·  ' + this.seats.length + ' pilots'),
         240,
         397,
@@ -335,13 +354,15 @@ class Room {
         paper,
       )
       word(
-        this.guest
-          ? 'Touch a downed teammate to revive them'
-          : this.urls.length
-            ? performance.now() < this.copied
-              ? 'GUEST LINK COPIED'
-              : 'COPY GUEST LINK  ·  ' + this.urls[0].split('/')[2]
-            : 'Guest links in terminal',
+        manual.active
+          ? 'MANAGE CREW  ·  PRESS C'
+          : this.guest
+            ? 'Touch a downed teammate to revive them'
+            : this.urls.length
+              ? performance.now() < this.copied
+                ? 'GUEST LINK COPIED'
+                : 'COPY GUEST LINK  ·  ' + this.urls[0].split('/')[2]
+              : 'Guest links in terminal',
         240,
         418,
         10,

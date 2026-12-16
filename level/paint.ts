@@ -290,7 +290,8 @@ function title(t: number, rank: string) {
   rect(139, 435, 202, 32, '#ffcd7b')
   word('▶  START FLIGHT', 240, 456, 15, dark)
   word('‹    ' + rank.toUpperCase() + '    ›', 240, 491, 12, paper)
-  word('ARROWS  MOVE      SHIFT  FOCUS      X  PULSE', 240, 521, 10, '#bfd7cc')
+  rect(137, 502, 206, 29, '#14333e')
+  word('CO-OP   ·   2–4 PILOTS', 240, 521, 13, aqua)
 }
 const sea = texture(480, 1024, () => {
   rect(0, 0, 480, 1024, '#0a3a47')

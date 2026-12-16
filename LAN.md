@@ -1,6 +1,12 @@
 # Fugue LAN · Breakwater
 
-## Play
+## Manual links
+
+On the title screen choose Co-op or press C. The host makes a fresh invite for each guest. Open the invite, create a reply, and send it back to the host to paste into the same tab. A reply opened in a second tab in the same browser profile can also reach the host automatically.
+
+For offline files, all players must open the same HTML build and paste the entire connection code starting with #crew= into Co-op. Direct mode has no relay and works best on one trusted LAN.
+
+## Optional LAN relay
 
 On a trusted network, open **Host LAN.command** on the Mac with the ready-to-play package. Node.js 22 or newer is needed only on the host. On other systems run `node lan.mjs --lan` and open the host URL printed in the terminal. Keep the terminal and host browser tab open while playing.
 

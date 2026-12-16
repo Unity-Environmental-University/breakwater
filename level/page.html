@@ -16,15 +16,36 @@ p{display:flex;justify-content:space-between;gap:4px;align-items:center;font-siz
 kbd{color:#ffe1ac;font:12px Menlo,monospace}
 #narrow{display:none}#route{background:#28393c;height:2px}#distance{background:#edb566}
 @media(max-width:920px),(max-height:610px){main{display:flex;flex-direction:column;justify-content:center;gap:8px}aside{display:none}canvas{width:min(97vw,calc((100dvh - 44px) * .83916))}#narrow{display:flex;gap:6px;width:min(97vw,calc((100dvh - 44px) * .83916))}button,select{margin:0;padding:6px;font-size:10px;letter-spacing:0}}
+#crew{background:#0c222b;color:#f9edca;border:1px solid #daa35e;padding:24px;width:min(440px,94vw);max-height:92dvh}
+#crew::backdrop{background:#031118cf}
+#crew h2{font-size:36px}
+#crew p{line-height:1.5;display:block;color:#d0e3de;font-size:14px}
+#crew small{color:#83e6d5;margin:6px 0 12px}
+#crew button{padding:12px;font-size:12px}
+#crew .accent{background:#ffcd7b;color:#091a26;font-weight:bold}
+#crew textarea{width:100%;resize:none;background:#061820;color:#abeee4;border:1px solid #546461;padding:9px;font:13px monospace;margin-bottom:8px}
+#crew footer{display:flex;gap:8px;margin-top:6px}
+#crew output{display:block;color:#ffca82;font-size:14px;line-height:1.4;margin:8px 0}
 </style>
 <main>
 <aside><div><h2>Fugue</h2><small>Arcade series &nbsp; / &nbsp; 01</small></div>
 <div><section><small>Score</small><b id="score">00000000</b><small>Best</small><b id="best">00000000</b></section>
 <section><small>Hull</small><b id="life">◆◆◆◆◆</b><small>Pulse</small><b id="power">Ready</b><i><em id="meter"></em></i></section></div>
 <div><small id="time">00:00</small><section><div id="route"><em id="distance"></em></div></section><small id="state">Standby</small></div></aside>
-<canvas width="960" height="1144" aria-label="Breakwater. MADE WITH CHATGPT. Press Enter to fly. Move with arrows or WASD, fire with Z, pulse with X, slow down with Shift."></canvas>
+<canvas width="960" height="1144" aria-label="Breakwater. MADE WITH CHATGPT. Press Enter to fly. Press C for co-op. Move with arrows or WASD, fire with Z, pulse with X, slow down with Shift."></canvas>
 <aside><div><small>Flight settings</small><br><select id="rank" aria-label="Difficulty"><option>01 · Calm</option><option selected>02 · Current</option><option>03 · Storm</option></select><button id="mute">Sound on · M</button><button id="auto">Auto fire on · F</button></div>
 <section><small>Flight controls</small><p>Move <kbd>WASD / ↑↓</kbd></p><p>Focus <kbd>SHIFT</kbd></p><p>Fire <kbd>Z</kbd></p><p>Pulse <kbd>X</kbd></p><p>Pause <kbd>ESC</kbd></p><p id="restart">Restart <kbd>R</kbd></p></section>
 <div><small>Flight recorder</small><br><button id="watch" disabled>Watch run</button><button id="save" disabled>Save run</button><button id="load">Open run</button><input hidden id="file" type="file" accept=".json"></div></aside>
 <div id="narrow"><button id="pause">Pause</button><button id="change">Current</button><button id="music">Sound</button><button id="pulse">Pulse</button></div></main>
+<dialog id="crew" aria-labelledby="crewTitle">
+<small>FUGUE &nbsp; / &nbsp; DIRECT CO-OP</small>
+<h2 id="crewTitle">Fly together</h2>
+<p id="hint"></p>
+<div id="offerBox"><button class="accent" id="invite">Create invite</button></div>
+<div id="outBox" hidden><textarea id="outLink" readonly rows="2" aria-label="Outgoing link"></textarea><button class="accent" id="copyLink">Copy link</button></div>
+<div id="inBox"><textarea id="inLink" rows="2" placeholder="Paste an invite link" aria-label="Incoming link" spellcheck="false" autocapitalize="none"></textarea><button id="useLink">Join by link</button></div>
+<output id="notice" aria-live="polite"></output>
+<footer><button id="dismiss">Back</button><button id="cancelLink" hidden>Cancel invite</button><button id="leave" hidden>Leave room</button></footer>
+<small>Keep this tab open · Made with ChatGPT</small>
+</dialog>
 <script>const binary="@@CORE@@", version="@@VERSION@@";</script><script>@@GAME@@</script></html>
