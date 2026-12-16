@@ -1,0 +1,1 @@
+Read CONTRIBUTING.md before editing. Keep the browser build self-contained. Use the fixed simulation tick for gameplay and keep drawing independent of simulation state. Test the browser build and all difficulties after gameplay changes.

@@ -1,5 +1,16 @@
 # Breakwater
 
+**MADE WITH CHATGPT**
+
+**Two to four pilots** · Select **Co-op** or press **C**. No installation is needed for direct play.
+
+1. The host selects **Create invite**, copies the link and sends it privately to one friend. Keep the original tab open.
+2. The guest opens the invite, clicks **Create reply**, copies the reply link and sends it back.
+3. The host pastes the reply into the original tab and selects **Connect pilot**. Repeat with a fresh invite for each additional pilot.
+4. Return to the lobby and start the flight. Fly over a downed pilot’s timer to revive them.
+
+Manual links contain WebRTC connection details. Share them only with trusted players. Use the same game build and preferably the same Wi-Fi. There is no external signaling service, STUN server or relay in manual mode. Networks that isolate devices can prevent direct connections. If direct play fails, the [optional LAN host](LAN.md) supports local packet relay.
+
 **[Play in your browser](https://unity-environmental-university.github.io/breakwater/)** · One level, about two minutes, three difficulties. Try **Current** first.
 
 Press **Enter** to launch. Move with **WASD** or the **arrow keys**, hold **Shift** for fine movement, and press **X** to pulse when the meter is full. Your ship fires automatically. **Esc** pauses. On a touchscreen, drag to steer.
@@ -33,4 +44,20 @@ That's where the two readings meet. You can learn to be grateful to the person y
 
 ## Source
 
-[Browse the original implementation and build instructions](https://github.com/Unity-Environmental-University/breakwater/pull/1/files). The game runs locally in a single HTML file. It needs no account, server, keys or environment variables.
+Use Node.js 22 or newer and stable Rust with rustup.
+
+```sh
+rustup target add wasm32-unknown-unknown
+npm ci
+npm test
+```
+
+Open `target/Breakwater.html` in a browser. The game needs no server, keys or environment variables. Use `npm run build` to rebuild it without testing.
+
+- [Level script](level/score.ts) schedules waves and boss phases.
+- [Renderer](level/paint.ts) draws the scenery and ships.
+- [Player](level/play.ts) handles the controls, audio and replay recorder.
+- [Runtime](studio/runtime.ts) runs timed callbacks and camera motion.
+- [Simulation](src/lib.rs) moves bullets and resolves collisions.
+
+The desktop recorder can save a run at the continue screen or after a clear. Open the JSON file in the same build to replay it and check the final simulation digest.
