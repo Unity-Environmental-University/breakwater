@@ -13,6 +13,7 @@ type Tape = {
 }
 type Core = {
   memory: WebAssembly.Memory
+  pilot: (id: number, field: number) => number
   part: (slot: number, field: number) => number
   inspect: (i: number) => number
   step: (k: number) => void
@@ -24,6 +25,21 @@ type Core = {
 }
 let core: Core
 const read = (i: number) => core.inspect(i)
+function pilots(): PilotState[] {
+  const n = read(12)
+  if (!n)
+    return [
+      { id: 0, x: read(0), y: read(1), down: 0, guard: read(7), hits: read(5) },
+    ]
+  return Array.from({ length: n }, (_, id) => ({
+    id,
+    x: core.pilot(id, 0),
+    y: core.pilot(id, 1),
+    down: core.pilot(id, 2),
+    guard: core.pilot(id, 3),
+    hits: core.pilot(id, 4),
+  }))
+}
 const inks: Ink[] = ['rose', 'ice', 'gold', 'lilac']
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
 const HZ = 60,
@@ -273,6 +289,7 @@ class Clock {
       },
     }) as unknown as Toolbox
     return Object.defineProperties(tools, {
+      players: { get: pilots },
       player: { get: () => ({ x: read(0), y: read(1) }) },
       boss: { get: () => ({ x: read(2), y: read(3) }) },
       t: { get: () => this.now / HZ },

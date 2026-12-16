@@ -88,6 +88,7 @@ function music() {
 type Flight = {
   version: string
   level: number
+  count: number
   inputs: number[]
   digest: number
 }
@@ -110,8 +111,8 @@ function mask() {
     (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 16 : 0)
   edge = false
   if (goal) {
-    let x = goal.x - sim.p.x,
-      y = goal.y - sim.p.y
+    let x = goal.x - localPilot().x,
+      y = goal.y - localPilot().y
     return (
       v |
       (abs(x) > 2.2 ? (x < 0 ? 1 : 2) : 0) |
@@ -123,7 +124,7 @@ function mask() {
   })
   return v
 }
-function start(tape?: Flight) {
+function start(tape?: Flight, count = 1) {
   if (!ready) return
   release()
   result = ''
@@ -131,9 +132,13 @@ function start(tape?: Flight) {
   inputs = []
   paused = menu = false
   if (tape) rank.selectedIndex = tape.level
-  sim = new PerformanceRun(rank.selectedIndex)
+  sim = new PerformanceRun(rank.selectedIndex, tape?.count || count)
 }
-function back() {
+function back(internal = false) {
+  if (net.online && !internal) {
+    if (!net.guest) net.stop()
+    return
+  }
   release()
   menu = true
   paused = false
@@ -141,6 +146,10 @@ function back() {
   result = ''
 }
 function pause() {
+  if (net.online) {
+    if (net.running && !sim.status) net.control('pause')
+    return
+  }
   if (!menu && !sim.status && !result) {
     release()
     paused = !paused
@@ -148,19 +157,72 @@ function pause() {
 }
 function action() {
   audioStart()
+  if (net.online) {
+    if (menu) net.request()
+    else if (sim.status === 2) back()
+    else if (paused) pause()
+    else if (sim.status === 1) net.control('resume')
+    return
+  }
   if (menu) start()
   else if (result || sim.status === 2) back()
   else if (paused) pause()
   else if (sim.status === 1) {
-    release()
-    sim.resume()
-    inputs.push(128)
+    continueRun()
   }
 }
+function continueRun() {
+  release()
+  sim.resume()
+  inputs.push(128)
+}
 function change(d = 1) {
+  if (net.online && net.guest) return
   if (menu) rank.selectedIndex = (rank.selectedIndex + d + 3) % 3
 }
+function runDigest() {
+  let hash = core.digest() >>> 0
+  if (sim.count > 1)
+    for (const x of [
+      sim.f,
+      sim.phase,
+      sim.lives,
+      sim.continues,
+      sim.mode,
+      sim.grace,
+      sim.pulse * 1000,
+      sim.status,
+      sim.end,
+      sim.pulseStart,
+    ])
+      hash = Math.imul(hash ^ x, 16777619) >>> 0
+  return hash
+}
+function advance(v: number) {
+  if (inputs.length > sim.f) inputs[sim.f] |= v
+  else inputs.push(v)
+  sim.step(v)
+  if (sim.status) {
+    last = {
+      version,
+      count: sim.count,
+      level: sim.level,
+      inputs: inputs.slice(),
+      digest: runDigest(),
+    }
+    if (sim.count === 1 && !sim.continues && sim.score > best[sim.level]) {
+      best[sim.level] = sim.score
+      try {
+        localStorage.setItem('breakwater' + sim.level, String(sim.score))
+      } catch {}
+    }
+  }
+}
 function tick() {
+  if (net.online) {
+    if (net.running) net.step()
+    return
+  }
   if (menu || paused || result || sim.status === 2) return
   if (replay) {
     if (sim.status === 1) {
@@ -170,31 +232,15 @@ function tick() {
       }
       sim.resume()
     }
-    sim.step(replay.inputs[sim.f] & 127)
+    sim.step(replay.inputs[sim.f] & ~128)
     if (sim.f === replay.inputs.length || sim.status === 2)
       result =
-        sim.f === replay.inputs.length && replay.digest === core.digest() >>> 0
+        sim.f === replay.inputs.length && replay.digest === runDigest()
           ? 'Replay verified'
           : 'Replay mismatch'
   } else if (!sim.status) {
     const v = mask()
-    if (inputs.length > sim.f) inputs[sim.f] |= v
-    else inputs.push(v)
-    sim.step(v)
-    if (sim.status) {
-      last = {
-        version,
-        level: sim.level,
-        inputs: inputs.slice(),
-        digest: core.digest() >>> 0,
-      }
-      if (!sim.continues && sim.score > best[sim.level]) {
-        best[sim.level] = sim.score
-        try {
-          localStorage.setItem('breakwater' + sim.level, String(sim.score))
-        } catch {}
-      }
-    }
+    advance(v)
   } else return
   music()
 }
@@ -239,11 +285,19 @@ file.onchange = async () => {
     const r: Flight = JSON.parse(await blob.text())
     if (
       r.version !== version ||
+      ![1, 2, 3, 4].includes(r.count) ||
       ![0, 1, 2].includes(r.level) ||
       !Number.isInteger(r.digest) ||
       !Array.isArray(r.inputs) ||
       !r.inputs.length ||
-      r.inputs.some((n) => !Number.isInteger(n) || n < 0 || n > 255)
+      r.inputs.some(
+        (n) =>
+          !Number.isInteger(n) ||
+          n < 0 ||
+          n > 0x7f7f7fff ||
+          !!(n & 0x80808000) ||
+          n >= 2 ** (8 * r.count),
+      )
     )
       throw Error()
     last = r
@@ -258,7 +312,7 @@ document.addEventListener('click', (e) => {
 rank.onchange = () => rank.blur()
 window.onblur = () => {
   release()
-  if (!paused) pause()
+  if (!paused && !net.online) pause()
 }
 window.onkeyup = (e) => keys.delete(e.code)
 window.onkeydown = (e) => {
@@ -274,7 +328,7 @@ window.onkeydown = (e) => {
   if (k === 'KeyM') toggle()
   if (k === 'KeyX') edge = true
   if (k === 'KeyF') $('auto').click()
-  if (k === 'KeyR' && !menu) start()
+  if (k === 'KeyR' && !menu && !net.online) start()
   if (menu && k === 'ArrowLeft') change(-1)
   if (menu && k === 'ArrowRight') change()
 }
@@ -283,12 +337,21 @@ stage.onpointerdown = (e) => {
     x = ((e.clientX - b.left) * 480) / b.width,
     y = ((e.clientY - b.top) * stage.height) / (2 * b.height)
   if (y >= 540) return
+  if (net.online && menu && y >= 399 && y < 431) {
+    void net.copy()
+    return
+  }
+  if (net.online && menu && y < 431) {
+    audioStart()
+    return
+  }
   if (menu && y > 471 && y < 508) {
     change(x < 240 ? -1 : 1)
     return
   }
   if (!menu && (paused || sim.status || result) && y > 300) {
-    if (result || sim.status === 2) start()
+    if (net.online) back()
+    else if (result || sim.status === 2) start()
     else back()
     return
   }
@@ -298,7 +361,7 @@ stage.onpointerdown = (e) => {
   }
   stage.setPointerCapture(e.pointerId)
   drag = pt(e.clientX, e.clientY)
-  goal = sim.p
+  goal = localPilot()
 }
 stage.onpointermove = (e) => {
   if (!drag || !goal) return
@@ -406,6 +469,7 @@ function display(t: number) {
   $('save').disabled = !last
   $('watch').disabled = !last || (!menu && !sim.status && !paused && !result)
   $('load').disabled = !menu && !sim.status && !paused && !result
+  net.draw()
 }
 let then = 0,
   lag = 0
@@ -431,6 +495,11 @@ async function boot() {
       (_, i) => Number(localStorage.getItem('breakwater' + i)) || 0,
     )
   } catch {}
+  net.connect()
+  if (net.online) {
+    $('restart').innerHTML = 'Rescue <kbd>FLY OVER +</kbd>'
+    document.querySelectorAll('aside small')[3].textContent = 'Pilots up'
+  }
   ready = true
   requestAnimationFrame(loop)
 }

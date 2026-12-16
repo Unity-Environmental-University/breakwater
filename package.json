@@ -5,9 +5,15 @@
   "description": "Breakwater, a single-level arcade shooter built in Fugue",
   "scripts": {
     "build": "node build-level.mjs",
+    "lan": "node lan.mjs --lan --open",
+    "test:network": "node level/network.cjs 4 && node level/network.cjs 4 relay",
     "test": "cargo test --locked --features level && npm run build && node level/test.mjs"
   },
   "devDependencies": {
+    "playwright-core": "1.66.0",
     "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "ws": "8.23.3"
   }
 }

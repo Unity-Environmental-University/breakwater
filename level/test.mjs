@@ -14,13 +14,14 @@ vm.runInContext(
   code.slice(0, code.indexOf('const stage = document.')) +
     `
 core=engine
-for(let i=0;i<3;i++){
+for(let count=1;count<=4;count++)for(let i=0;i<3;i++){
   const run=(attack)=>{
-    sim=new PerformanceRun(i)
-    for(let j=0;j<(attack?14000:7200);j++){
+    sim=new PerformanceRun(i,count)
+    for(let j=0;j<(attack?20000:7200);j++){
       if(sim.status===1)sim.resume()
       const u=sim.units.find(x=>x?.active)
-      sim.step(attack?32|(u?(u.x>sim.p.x?2:1):0)|(j%210?0:64):0)
+      const keys=pilots().reduce((n,p)=>n|((32|(u?(u.x>p.x?2:1):0))<<(8*p.id)),0)
+      sim.step(attack?keys|(j%210?0:64):0)
       if(sim.status===2)break
     }
     assert.equal(sim.phase,attack?3:1)

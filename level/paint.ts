@@ -622,16 +622,46 @@ function scene() {
       g.globalAlpha = 1
     }
   }
-  if (f - sim.pulseStart < 110) {
-    disk(p.x, p.y, 56, '#8affee33')
-    disk(p.x, p.y, 56, aqua, 2)
+  if (sim.count > 1) {
+    const team = pilots()
+    for (const q of team) {
+      const c = crewColors[q.id],
+        mine = q.id === net.slot
+      const x = finish
+        ? blend(q.x, 240 + (q.id - (team.length - 1) / 2) * 48, finish / 110)
+        : q.x
+      const y = finish
+        ? blend(q.y, 345, finish / 110) - 400 * smooth((finish - 108) / 113)
+        : q.y
+      if (q.down && !finish) {
+        disk(x, y, 25, '#0b1723bb')
+        disk(x, y, 24, c, 2, -PI / 2, -PI / 2 + (TAU * q.down) / 360)
+        word('+' + Math.ceil(q.down / 60), x, y + 5, 13, c)
+        continue
+      }
+      if (f - sim.pulseStart < 110) disk(x, y, 56, aqua, 2)
+      if (q.guard && !finish) disk(x, y, 22, c, 1.6)
+      g.globalAlpha = mine ? 1 : 0.76
+      pilot(pt(x, y), c)
+      g.globalAlpha = 1
+      if (!finish) {
+        const tag = y > 497 ? y - 28 : y + 28
+        rect(x - 10, tag - 7, 20, 14, mine ? c : dark)
+        word('P' + (q.id + 1), x, tag + 4, 11, mine ? dark : c)
+      }
+    }
+  } else {
+    if (f - sim.pulseStart < 110) {
+      disk(p.x, p.y, 56, '#8affee33')
+      disk(p.x, p.y, 56, aqua, 2)
+    }
+    if (read(7) > 0 && !finish) {
+      disk(p.x, p.y, 22 + sin(f * 0.15) * 2, aqua, 1.5)
+      g.globalAlpha = f % 8 < 4 ? 0.55 : 1
+    }
+    pilot(p, paper)
+    g.globalAlpha = 1
   }
-  if (read(7) > 0 && !finish) {
-    disk(p.x, p.y, 22 + sin(f * 0.15) * 2, aqua, 1.5)
-    g.globalAlpha = f % 8 < 4 ? 0.55 : 1
-  }
-  pilot(p, paper)
-  g.globalAlpha = 1
   const balls = new Float32Array(
     core.memory.buffer,
     core.bullets(),
@@ -639,7 +669,13 @@ function scene() {
   )
   for (let i = 0; i < balls.length; i += 14)
     g.drawImage(pellets[balls[i + 4]], balls[i] - 7, balls[i + 1] - 7, 14, 14)
-  if (sim.input & 16) {
+  if (sim.count > 1) {
+    const q = localPilot()
+    if (!q.down && !finish) {
+      disk(q.x, q.y, 4, dark)
+      disk(q.x, q.y, 2.8, 'white')
+    }
+  } else if (sim.input & 16) {
     disk(p.x, p.y, 4, dark)
     disk(p.x, p.y, 2.8, 'white')
   }

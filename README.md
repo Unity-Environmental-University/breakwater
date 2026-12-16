@@ -2,6 +2,8 @@
 
 **MADE WITH CHATGPT**
 
+[Host a LAN flight for two to four pilots](LAN.md) · This branch adds multiplayer to Fugue. The public Pages build below is the solo edition.
+
 **[Play in your browser](https://unity-environmental-university.github.io/breakwater/)** · One level, about two minutes, three difficulties. Try **Current** first.
 
 Press **Enter** to launch. Move with **WASD** or the **arrow keys**, hold **Shift** for fine movement, and press **X** to pulse when the meter is full. Your ship fires automatically. **Esc** pauses. On a touchscreen, drag to steer.

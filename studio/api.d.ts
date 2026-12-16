@@ -1,3 +1,9 @@
+type PilotState = Point & {
+  id: number
+  down: number
+  guard: number
+  hits: number
+}
 type Point = { x: number; y: number }
 type Scope = {
   after(seconds: number, callback: () => void): void
@@ -22,6 +28,7 @@ type Mount = Scope & {
 }
 type Toolbox = Scope & {
   readonly boss: Point
+  readonly players: readonly PilotState[]
   readonly player: Point
   readonly t: number
   move(p: Point): void

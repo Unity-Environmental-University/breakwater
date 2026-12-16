@@ -23,7 +23,16 @@ struct Bullet {
     world: f32,
 }
 #[derive(Default)]
+struct Pilot {
+    x: f32,
+    y: f32,
+    down: u32,
+    guard: u32,
+    hits: u32,
+}
+#[derive(Default)]
 struct Stage {
+    crew: Vec<Pilot>,
     // Offset X/Y, radius, hp, capacity, open, ink. Zero capacity = empty.
     parts: [[f32; 7]; 8],
     balls: Vec<Bullet>,
@@ -107,12 +116,33 @@ impl Stage {
             #[cfg(feature = "level")]
             12 => {
                 self.guard = self.guard.max(x as u32);
+                for p in &mut self.crew {
+                    p.guard = p.guard.max(x as u32);
+                }
                 self.score += y as u32;
+            }
+            #[cfg(feature = "level")]
+            13 if (2..=4).contains(&(x as usize)) => {
+                self.crew = (0..x as usize)
+                    .map(|i| Pilot {
+                        x: 240. + (i as f32 - (x - 1.) / 2.) * 68.,
+                        y: 451.,
+                        ..Default::default()
+                    })
+                    .collect();
+                self.x = self.crew[0].x;
+            }
+            #[cfg(feature = "level")]
+            14 => {
+                for p in &mut self.crew {
+                    p.down = 0;
+                    p.guard = 184;
+                }
             }
             _ => {}
         }
     }
-    fn step(&mut self, keys: u32) {
+    fn motion(keys: u32) -> (f32, f32) {
         let dx = ((keys >> 1 & 1) as i32 - (keys & 1) as i32) as f32;
         let dy = ((keys >> 3 & 1) as i32 - (keys >> 2 & 1) as i32) as f32;
         let pace = if keys & 16 > 0 { 2. } else { 4.25 }
@@ -121,17 +151,55 @@ impl Stage {
             } else {
                 1.
             };
-        self.x = (self.x + pace * dx).clamp(7., 473.);
-        self.y = (self.y + pace * dy).clamp(28., 530.);
-        #[cfg(feature = "level")]
-        {
-            self.y = self.y.max(58.);
-            self.x = self.x.clamp(12., 468.);
-            self.y = self.y.min(522.);
+        (pace * dx, pace * dy)
+    }
+    fn step(&mut self, keys: u32) {
+        if !self.crew.is_empty() {
+            for (i, p) in self.crew.iter_mut().enumerate() {
+                if p.down > 0 {
+                    p.down -= 1;
+                    if p.down == 0 {
+                        p.guard = 105;
+                    }
+                    continue;
+                }
+                let key = keys >> (8 * i);
+                let (dx, dy) = Self::motion(key);
+                p.x = (p.x + dx).clamp(12., 468.);
+                p.y = (p.y + dy).clamp(58., 522.);
+                p.guard = p.guard.saturating_sub(1);
+                if key & 32 > 0 && self.frame % 5 == 0 {
+                    self.shots.push([p.x, p.y - 12.]);
+                }
+            }
+            for i in 0..self.crew.len() {
+                let p = &self.crew[i];
+                if p.down > 0
+                    && self.crew.iter().any(|q| {
+                        q.down == 0 && (p.x - q.x).powi(2) + (p.y - q.y).powi(2) < 26. * 26.
+                    })
+                {
+                    self.crew[i].down = 0;
+                    self.crew[i].guard = 105;
+                    self.score += 500;
+                }
+            }
+            self.x = self.crew[0].x;
+            self.y = self.crew[0].y;
+        } else {
+            let (dx, dy) = Self::motion(keys);
+            self.x = (self.x + dx).clamp(7., 473.);
+            self.y = (self.y + dy).clamp(28., 530.);
+            #[cfg(feature = "level")]
+            {
+                self.y = self.y.max(58.);
+                self.x = self.x.clamp(12., 468.);
+                self.y = self.y.min(522.);
+            }
         }
         self.scroll += self.scroll_speed * DT;
         self.guard = self.guard.saturating_sub(1);
-        if keys & 32 > 0 && self.frame % 5 == 0 {
+        if self.crew.is_empty() && keys & 32 > 0 && self.frame % 5 == 0 {
             self.shots.push([self.x, self.y - 12.]);
         }
         let modular = cfg!(feature = "level") || self.parts.iter().any(|p| p[4] > 0.);
@@ -185,7 +253,24 @@ impl Stage {
             b.y += (b.vy + self.scroll_speed * b.world) * DT;
             b.age += 1.;
             let d = (self.x - b.x).powi(2) + (self.y - b.y).powi(2);
-            if self.guard == 0 {
+            for p in &mut self.crew {
+                if p.down > 0 || p.guard > 0 {
+                    continue;
+                }
+                let dist = (p.x - b.x).powi(2) + (p.y - b.y).powi(2);
+                if dist < 25. {
+                    self.hits += 1;
+                    p.hits += 1;
+                    p.down = 360;
+                    return false;
+                }
+                if dist < 196. && b.grazed == 0. {
+                    self.graze += 1;
+                    self.score += 25;
+                    b.grazed = 1.;
+                }
+            }
+            if self.crew.is_empty() && self.guard == 0 {
                 if d < 25. {
                     self.hits += 1;
                     self.guard = 90;
@@ -225,6 +310,11 @@ impl Stage {
             self.scroll_speed,
         ] {
             push(v.to_bits())
+        }
+        for p in &self.crew {
+            for v in [p.x.to_bits(), p.y.to_bits(), p.guard, p.down, p.hits] {
+                push(v)
+            }
         }
         for (slot, p) in self.parts.iter().enumerate() {
             if p[4] > 0. {
@@ -296,7 +386,16 @@ pub extern "C" fn inspect(id: usize) -> f32 {
             a.balls.len() as f32,
             a.shots.len() as f32,
             a.scroll,
+            a.crew.len() as f32,
         ][id]
+    })
+}
+#[no_mangle]
+pub extern "C" fn pilot(id: usize, field: usize) -> f32 {
+    SIM.with(|s| {
+        let a = s.borrow();
+        let p = &a.crew[id];
+        [p.x, p.y, p.down as f32, p.guard as f32, p.hits as f32][field]
     })
 }
 #[no_mangle]
@@ -338,5 +437,30 @@ mod tests {
         s.step(2);
         s.step(2);
         assert_eq!(s.hits, 1);
+    }
+}
+
+#[cfg(all(test, feature = "level"))]
+mod crew_tests {
+    use super::*;
+    #[test]
+    fn rescue_and_timeout() {
+        let mut s = Stage::new();
+        s.command(13, [4., 0., 0., 0., 0., 0., 0.]);
+        s.command(1, [138., 451., 0., 0., 0., 0., 0.]);
+        s.step(0);
+        assert_eq!(s.crew[0].down, 360);
+        assert_eq!(s.crew[1].down, 0);
+        for _ in 0..11 {
+            s.step(1 << 8)
+        }
+        assert_eq!(s.crew[0].down, 0);
+        assert!(s.crew[0].guard > 0);
+        s.crew[3].down = 360;
+        for _ in 0..360 {
+            s.step(0)
+        }
+        assert_eq!(s.crew[3].down, 0);
+        assert!(s.crew[3].guard > 0);
     }
 }

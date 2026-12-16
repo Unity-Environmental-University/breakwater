@@ -68,14 +68,23 @@ class PerformanceRun {
   bannerAt = -500
   events: { f: number; x: number; y: number; size: number; color: string }[] =
     []
-  constructor(level: number) {
+  constructor(
+    level: number,
+    readonly count = 1,
+  ) {
     this.level = level
     this.lives = [8, 5, 3][level]
     core.reset()
+    if (count > 1) {
+      core.command(13, count)
+      this.lives = count
+    }
     this.c = new Clock(9273, level, 0, (s) => this.setup(s))
   }
   get p() {
-    return pt(read(0), read(1))
+    const team = pilots()
+    const lead = team.find((p) => !p.down) || team[0]
+    return pt(lead.x, lead.y)
   }
   get ghost() {
     return this.history[this.history.length - 121]
@@ -108,6 +117,7 @@ class PerformanceRun {
     move: Unit['move'],
     active = true,
   ): Unit {
+    if (kind > 0) hp = Math.round(hp * (1 + 0.58 * (this.count - 1)))
     const id = this.units.findIndex((x) => !x)
     if (id === -1) throw Error('All eight slots occupied at ' + this.f)
     const p = move(0),
@@ -150,7 +160,9 @@ class PerformanceRun {
     this.bannerAt = this.f
   }
   aim(u: Point) {
-    return Math.atan2(this.p.y - u.y, this.p.x - u.x)
+    const active = pilots().filter((p) => !p.down)
+    const target = active[floor(this.f / 90) % active.length] || this.p
+    return Math.atan2(target.y - u.y, target.x - u.x)
   }
   fan(
     u: Point,
@@ -436,7 +448,10 @@ class PerformanceRun {
       }
     if (this.phase === 3) this.call(10, 240, 270, 800)
     const p = this.p
-    const shooting = !!(mask & 32) && this.f % 5 === 0
+    const team = pilots()
+    const shooting =
+      team.some((q) => !q.down && (mask >>> (8 * q.id)) & 32) &&
+      this.f % 5 === 0
     this.history.push({ ...p, fire: shooting })
     if (this.history.length > 200) this.history.shift()
     const e = this.ghost
@@ -466,18 +481,40 @@ class PerformanceRun {
       if (e.fire) this.call(11, e.x, e.y - 8)
       if (d < 47 && this.grace > 0) this.pulse = min(100, this.pulse + 0.085)
     }
-    if (mask & 64 && !(this.prev & 64) && this.pulse >= 100 && this.end < 0) {
+    if (
+      team.some((q) => !q.down && ((mask & ~this.prev) >>> (8 * q.id)) & 64) &&
+      this.pulse >= 100 &&
+      this.end < 0
+    ) {
       this.pulse = 0
       this.pulseStart = this.f
       this.call(12, 128, 0)
       sound('pulse')
       this.ring(p.x, p.y, 300, '#bcffef')
     }
-    if (this.f - this.pulseStart < 110) this.call(10, p.x, p.y, 56)
+    if (this.f - this.pulseStart < 110)
+      for (const q of team) if (!q.down) this.call(10, q.x, q.y, 56)
     const before = read(5),
       g = read(6)
     core.step(mask)
-    if (read(5) > before) {
+    if (this.count > 1) {
+      const now = pilots()
+      this.lives = now.filter((q) => !q.down).length
+      for (const q of now) {
+        if (q.hits > team[q.id].hits) {
+          this.blast = this.f
+          this.spray(q, 32)
+          sound('hit')
+          this.call(10, q.x, q.y, 65)
+          this.pulse = 100
+        }
+        if (!q.down && team[q.id].down) {
+          this.ring(q.x, q.y, 78, '#82ffe0')
+          sound('turn')
+        }
+      }
+      if (!this.lives) this.status = 1
+    } else if (read(5) > before) {
       this.lives--
       this.blast = this.f
       this.spray(p, 32, '#88f8ff')
@@ -505,6 +542,10 @@ class PerformanceRun {
   }
   resume() {
     this.lives = [8, 5, 3][this.level]
+    if (this.count > 1) {
+      this.lives = this.count
+      this.call(14)
+    }
     this.continues++
     this.status = 0
     this.call(12, 184, 0)

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Breakwater · Fugue 01</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Breakwater · Fugue 01</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;background:#081619;color:#f9edca;height:100%;overflow:hidden;font:14px -apple-system,system-ui,sans-serif}
 body{display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#1c4142,#0a191e 65%,#060f15)}
@@ -24,7 +24,7 @@ kbd{color:#ffe1ac;font:12px Menlo,monospace}
 <div><small id="time">00:00</small><section><div id="route"><em id="distance"></em></div></section><small id="state">Standby</small></div></aside>
 <canvas width="960" height="1144" aria-label="Breakwater. MADE WITH CHATGPT. Press Enter to fly. Move with arrows or WASD, fire with Z, pulse with X, slow down with Shift."></canvas>
 <aside><div><small>Flight settings</small><br><select id="rank" aria-label="Difficulty"><option>01 · Calm</option><option selected>02 · Current</option><option>03 · Storm</option></select><button id="mute">Sound on · M</button><button id="auto">Auto fire on · F</button></div>
-<section><small>Flight controls</small><p>Move <kbd>WASD / ↑↓</kbd></p><p>Focus <kbd>SHIFT</kbd></p><p>Fire <kbd>Z</kbd></p><p>Pulse <kbd>X</kbd></p><p>Pause <kbd>ESC</kbd></p><p>Restart <kbd>R</kbd></p></section>
+<section><small>Flight controls</small><p>Move <kbd>WASD / ↑↓</kbd></p><p>Focus <kbd>SHIFT</kbd></p><p>Fire <kbd>Z</kbd></p><p>Pulse <kbd>X</kbd></p><p>Pause <kbd>ESC</kbd></p><p id="restart">Restart <kbd>R</kbd></p></section>
 <div><small>Flight recorder</small><br><button id="watch" disabled>Watch run</button><button id="save" disabled>Save run</button><button id="load">Open run</button><input hidden id="file" type="file" accept=".json"></div></aside>
 <div id="narrow"><button id="pause">Pause</button><button id="change">Current</button><button id="music">Sound</button><button id="pulse">Pulse</button></div></main>
 <script>const binary="@@CORE@@", version="@@VERSION@@";</script><script>@@GAME@@</script></html>
